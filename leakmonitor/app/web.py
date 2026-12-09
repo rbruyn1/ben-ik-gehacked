@@ -6,7 +6,7 @@ import time
 from flask import Flask, redirect, render_template_string, request
 
 import db
-import hibp
+import xon
 import notify
 
 OPTIONS_PAD = os.environ.get("OPTIONS_PAD", "/data/options.json")
@@ -32,7 +32,7 @@ def controle():
         o = opties()
         con = db.connect(DB_PAD)
         try:
-            nieuw = hibp.controleer_alle(con, o.get("hibp_api_key"))
+            nieuw = xon.controleer_alle(con)
         finally:
             con.close()
         if nieuw:

@@ -10,7 +10,7 @@ def stuur(service, nieuw):
         return
     domein, _, naam = (service or "persistent_notification.create").partition(".")
     regels = [
-        f"{f['persoon']} ({f['email']}): {f['breach']} ({f['datum']}) - {', '.join(f['data'])}"
+        f"{f['persoon']} ({f['email']}): {f['breach']}" + (f" ({f['datum']})" if f['datum'] else "")
         for f in nieuw
     ]
     r = requests.post(
