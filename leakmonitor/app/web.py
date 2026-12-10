@@ -3,6 +3,8 @@ import os
 import re
 import threading
 import time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from flask import Flask, redirect, render_template_string, request
 
@@ -131,7 +133,7 @@ label.toestemming{display:flex;gap:8px;align-items:center;font-size:.9rem}
   <header class="kop">
     <div>
       <h1>Leak Monitor</h1>
-      <p class="gedempt">{{ samenvatting }}{% if laatste %}. Laatst gecontroleerd {{ laatste[:16] }} UTC{% endif %}</p>
+      <p class="gedempt">{{ samenvatting }}{% if laatste %}. Laatst gecontroleerd {{ laatste }}{% endif %}</p>
     </div>
     <form method="post" action="controle"><button class="primair">Nu controleren</button></form>
   </header>
@@ -149,7 +151,7 @@ label.toestemming{display:flex;gap:8px;align-items:center;font-size:.9rem}
     <div class="adres">
       <div class="adres-kop">
         <span class="mail">{{ i.waarde }}</span>
-        <span class="gedempt">{% if i.laatst_gecontroleerd %}Gecontroleerd {{ i.laatst_gecontroleerd[:16] }} UTC{% else %}Nog niet gecontroleerd{% endif %}</span>
+        <span class="gedempt">{% if i.laatst_gecontroleerd %}Gecontroleerd {{ i.laatst_tekst }}{% else %}Nog niet gecontroleerd{% endif %}</span>
       </div>
       {% if i.findings %}
       <ul class="treffers">
@@ -233,6 +235,17 @@ def samenvoegen(rijen):
 BRON_LABELS = {"xposedornot": "XposedOrNot", "leakcheck": "LeakCheck", "hudsonrock": "Hudson Rock"}
 
 
+def lokaal(ts):
+    """Zet een UTC-tijdstip uit de database om naar Belgische tijd."""
+    if not ts:
+        return None
+    utc = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    try:
+        return utc.astimezone(ZoneInfo("Europe/Brussels")).strftime("%Y-%m-%d %H:%M")
+    except ZoneInfoNotFoundError:
+        return utc.strftime("%Y-%m-%d %H:%M") + " UTC"
+
+
 def mv(n, enkel, meer):
     return f"{n} {enkel if n == 1 else meer}"
 
@@ -252,6 +265,7 @@ def index():
             i = dict(i)
             i["findings"] = samenvoegen(con.execute(
                 "SELECT * FROM findings WHERE identifier_id=? ORDER BY datum DESC", (i["id"],)).fetchall())
+            i["laatst_tekst"] = lokaal(i["laatst_gecontroleerd"])
             alle += i["findings"]
             adressen += 1
             if i["laatst_gecontroleerd"]:
@@ -280,7 +294,7 @@ def index():
         mv(adressen, "e-mailadres", "e-mailadressen"),
         "geen nieuwe treffers" if not totaal_nieuw else mv(totaal_nieuw, "nieuwe treffer", "nieuwe treffers"),
     ])
-    return render_template_string(PAGINA, personen=personen, samenvatting=samenvatting, laatste=laatste,
+    return render_template_string(PAGINA, personen=personen, samenvatting=samenvatting, laatste=lokaal(laatste),
                                   aantal_bronnen=len(bronnen.NAMEN))
 
 

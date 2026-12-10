@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- Tijdstippen worden getoond in Belgische tijd (Europe/Brussels) in plaats van UTC.
+
 ## 0.5.0
 - Nieuwe layout: kaart per persoon met statuslabel, treffers met bronnenindicator, donkere modus, geschikt voor smalle schermen.
 - Tijdstippen zijn nu als UTC gelabeld.
