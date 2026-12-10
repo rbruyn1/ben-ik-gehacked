@@ -1,5 +1,5 @@
 name: Leak Monitor
-version: "0.3.0"
+version: "0.4.0"
 slug: leakmonitor
 description: Controleert periodiek of e-mailadressen van het gezin in datalekken voorkomen (XposedOrNot, LeakCheck, Hudson Rock).
 arch:
@@ -17,6 +17,12 @@ homeassistant_api: true
 options:
   interval_uren: 24
   notify_service: persistent_notification.create
+  bron_xposedornot: true
+  bron_leakcheck: true
+  bron_hudsonrock: true
 schema:
   interval_uren: int(1,168)
   notify_service: str
+  bron_xposedornot: bool
+  bron_leakcheck: bool
+  bron_hudsonrock: bool

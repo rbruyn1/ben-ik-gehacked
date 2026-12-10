@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import threading
 import time
 
@@ -32,7 +33,7 @@ def controle():
         o = opties()
         con = db.connect(DB_PAD)
         try:
-            nieuw = bronnen.controleer_alle(con)
+            nieuw = bronnen.controleer_alle(con, [n for n in bronnen.NAMEN if o.get(f"bron_{n}", True)])
         finally:
             con.close()
         if nieuw:
@@ -58,6 +59,7 @@ table{border-collapse:collapse;width:100%;margin:.5rem 0}
 td,th{border-bottom:1px solid #8884;padding:.3rem;text-align:left}
 .nieuw{font-weight:bold}
 form.i{display:inline}
+.sterk{font-weight:bold;color:#c0392b}
 </style>
 <h2>Leak Monitor</h2>
 <form method="post" action="controle"><button>Nu controleren</button></form>
@@ -71,11 +73,12 @@ form.i{display:inline}
   </form>
   <table>
   {% for i in p.identifiers %}
-    <tr><th colspan="4">{{ i.waarde }} <small>(laatst: {{ i.laatst_gecontroleerd or 'nooit' }})</small></th></tr>
+    <tr><th colspan="5">{{ i.waarde }} <small>(laatst: {{ i.laatst_gecontroleerd or 'nooit' }})</small></th></tr>
     {% for f in i.findings %}
     <tr class="{{ f.status }}">
-      <td>{{ f.titel }} <small>({{ f.bron }})</small></td><td>{{ f.datum }}</td><td>{{ f.data_klassen }}</td>
-      <td>{% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.id }}"><button>Gezien</button></form>{% else %}{{ f.status }}{% endif %}</td>
+      <td>{{ f.titel }} <small>({{ f.bronnen|join(', ') }})</small></td><td>{{ f.datum }}</td><td>{{ f.data_klassen }}</td>
+      <td class="{{ 'sterk' if f.bronnen|length >= 2 }}">{{ f.bronnen|length }}&times; bevestigd</td>
+      <td>{% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.ids }}"><button>Gezien</button></form>{% else %}{{ f.status }}{% endif %}</td>
     </tr>
     {% endfor %}
   {% endfor %}
@@ -90,6 +93,33 @@ form.i{display:inline}
 """
 
 
+def sleutel(f):
+    if f["bron"] == "hudsonrock":
+        return "stealer:" + f["extern_id"]
+    n = re.sub(r"\.(com|net|org|nl|be|io|co|uk|de|fr|ru)$", "", f["titel"].lower())
+    return re.sub(r"[^a-z0-9]", "", n)
+
+
+def samenvoegen(rijen):
+    """Voegt dezelfde breach uit verschillende bronnen samen tot één regel."""
+    groepen = {}
+    for f in rijen:
+        g = groepen.setdefault(sleutel(f), {"ids": [], "titel": f["titel"], "datum": None,
+                                            "data": [], "bronnen": [], "status": "gezien"})
+        g["ids"].append(str(f["id"]))
+        g["datum"] = g["datum"] or f["datum"]
+        for d in json.loads(f["data_klassen"] or "[]"):
+            if d not in g["data"]:
+                g["data"].append(d)
+        if f["bron"] not in g["bronnen"]:
+            g["bronnen"].append(f["bron"])
+        if f["status"] == "nieuw":
+            g["status"] = "nieuw"
+    return [{"ids": ",".join(g["ids"]), "titel": g["titel"], "datum": g["datum"],
+             "data_klassen": ", ".join(g["data"]), "bronnen": g["bronnen"], "status": g["status"]}
+            for g in groepen.values()]
+
+
 @app.get("/")
 def index():
     con = db.connect(DB_PAD)
@@ -100,10 +130,8 @@ def index():
         for i in con.execute("SELECT * FROM identifiers WHERE persoon_id=?", (p["id"],)):
             i = dict(i)
             i["findings"] = []
-            for f in con.execute("SELECT * FROM findings WHERE identifier_id=? ORDER BY datum DESC", (i["id"],)):
-                f = dict(f)
-                f["data_klassen"] = ", ".join(json.loads(f["data_klassen"] or "[]"))
-                i["findings"].append(f)
+            i["findings"] = samenvoegen(con.execute(
+                "SELECT * FROM findings WHERE identifier_id=? ORDER BY datum DESC", (i["id"],)).fetchall())
             p["identifiers"].append(i)
         personen.append(p)
     con.close()
@@ -139,9 +167,11 @@ def verwijder(pid):
     return redirect("../")
 
 
-@app.post("/gezien/<int:fid>")
-def gezien(fid):
-    _schrijf("UPDATE findings SET status='gezien' WHERE id=?", (fid,))
+@app.post("/gezien/<ids>")
+def gezien(ids):
+    for fid in ids.split(","):
+        if fid.isdigit():
+            _schrijf("UPDATE findings SET status='gezien' WHERE id=?", (int(fid),))
     return redirect("../")
 
 

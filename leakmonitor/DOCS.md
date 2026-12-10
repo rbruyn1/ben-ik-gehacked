@@ -11,6 +11,11 @@ Controleert periodiek of e-mailadressen van het gezin voorkomen in bekende datal
 - `interval_uren`: tijd tussen controles (1-168, standaard 24).
 - `notify_service`: service voor meldingen, bv. `notify.mobile_app_jouw_toestel`. Standaard `persistent_notification.create`.
 
+- `bron_xposedornot`, `bron_leakcheck`, `bron_hudsonrock`: zet een bron aan of uit (standaard alle aan).
+
+## Betrouwbaarheid
+Een treffer die door 2 of meer bronnen wordt bevestigd (vet in de kolom "bevestigd") is betrouwbaarder dan een treffer van één bron. Breaches worden samengevoegd op genormaliseerde naam; Hudson Rock-treffers (infostealers) worden apart gehouden.
+
 ## Beperkingen
 - De gratis bronnen geven weinig detail: meestal alleen de naam van de breach, soms een datum.
 - Een treffer van Hudson Rock betekent dat een computer met dit adres besmet was met infostealer-malware: wijzig dan alle wachtwoorden die daarop gebruikt werden.

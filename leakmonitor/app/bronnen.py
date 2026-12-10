@@ -5,11 +5,13 @@ import leakcheck
 import xon
 
 BRONNEN = [xon, leakcheck, hudsonrock]
+NAMEN = [b.BRON for b in BRONNEN]
 
 
-def controleer_alle(con):
+def controleer_alle(con, actief=None):
     """Controleert alle e-mail-identifiers met toestemming bij alle bronnen. Geeft nieuwe findings terug."""
     nieuw = []
+    bronnen_lijst = [b for b in BRONNEN if actief is None or b.BRON in actief]
     rijen = con.execute(
         """SELECT i.id, i.waarde, p.naam FROM identifiers i
            JOIN personen p ON p.id = i.persoon_id
@@ -17,7 +19,7 @@ def controleer_alle(con):
     ).fetchall()
     for rij in rijen:
         gelukt = 0
-        for bron in BRONNEN:
+        for bron in bronnen_lijst:
             try:
                 treffers = bron.zoek(rij["waarde"])
             except Exception as e:
