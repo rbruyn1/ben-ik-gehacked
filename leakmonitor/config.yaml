@@ -1,5 +1,5 @@
 name: Leak Monitor
-version: "0.4.0"
+version: "0.4.1"
 slug: leakmonitor
 description: Controleert periodiek of e-mailadressen van het gezin in datalekken voorkomen (XposedOrNot, LeakCheck, Hudson Rock).
 arch:

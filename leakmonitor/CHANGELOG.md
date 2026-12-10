@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Fix: ontbrekende datum werd als "None" getoond.
+
 ## 0.4.0
 - Dezelfde breach uit meerdere bronnen wordt samengevoegd tot één regel met het aantal bevestigende bronnen (vet bij 2 of meer).
 - Per bron aan of uit te zetten via de opties `bron_xposedornot`, `bron_leakcheck` en `bron_hudsonrock`.

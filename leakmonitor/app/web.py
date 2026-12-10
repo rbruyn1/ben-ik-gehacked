@@ -76,7 +76,7 @@ form.i{display:inline}
     <tr><th colspan="5">{{ i.waarde }} <small>(laatst: {{ i.laatst_gecontroleerd or 'nooit' }})</small></th></tr>
     {% for f in i.findings %}
     <tr class="{{ f.status }}">
-      <td>{{ f.titel }} <small>({{ f.bronnen|join(', ') }})</small></td><td>{{ f.datum }}</td><td>{{ f.data_klassen }}</td>
+      <td>{{ f.titel }} <small>({{ f.bronnen|join(', ') }})</small></td><td>{{ f.datum or '' }}</td><td>{{ f.data_klassen }}</td>
       <td class="{{ 'sterk' if f.bronnen|length >= 2 }}">{{ f.bronnen|length }}&times; bevestigd</td>
       <td>{% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.ids }}"><button>Gezien</button></form>{% else %}{{ f.status }}{% endif %}</td>
     </tr>
