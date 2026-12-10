@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- Nieuwe layout: kaart per persoon met statuslabel, treffers met bronnenindicator, donkere modus, geschikt voor smalle schermen.
+- Tijdstippen zijn nu als UTC gelabeld.
+
 ## 0.4.1
 - Fix: ontbrekende datum werd als "None" getoond.
 

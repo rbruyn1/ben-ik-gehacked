@@ -51,45 +51,153 @@ def planner():
         time.sleep(max(1, int(opties().get("interval_uren", 24))) * 3600)
 
 
-PAGINA = """<!doctype html><meta charset="utf-8">
+PAGINA = """<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Leak Monitor</title>
 <style>
-body{font-family:sans-serif;margin:1rem;max-width:900px}
-table{border-collapse:collapse;width:100%;margin:.5rem 0}
-td,th{border-bottom:1px solid #8884;padding:.3rem;text-align:left}
-.nieuw{font-weight:bold}
-form.i{display:inline}
-.sterk{font-weight:bold;color:#c0392b}
+:root{
+  --bg:#f3f5f7; --kaart:#ffffff; --tekst:#16202b; --gedempt:#5b6978; --rand:#d9e0e7;
+  --accent:#0b6e6e; --accent-tekst:#ffffff;
+  --ok:#1a7f4b; --nieuw:#b26a00; --nieuw-bg:#fff3de; --ernst:#b3261e; --ernst-bg:#fdebe9; --bekeken:#7a8794; --leeg:#a3aeb9;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1319; --kaart:#161d25; --tekst:#e8edf2; --gedempt:#9aa8b6; --rand:#2a3541;
+    --accent:#45b9b3; --accent-tekst:#062220;
+    --ok:#4cc38a; --nieuw:#f0b34a; --nieuw-bg:#2a2113; --ernst:#ff8f85; --ernst-bg:#2e1a18; --bekeken:#7f8c99; --leeg:#5d6b78;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tekst);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.15rem;margin:0;font-weight:650}
+.gedempt{color:var(--gedempt)}
+.kop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.kop p{margin:.35rem 0 0}
+button{font:inherit;cursor:pointer;border-radius:6px}
+.primair{background:var(--accent);color:var(--accent-tekst);border:0;padding:.55rem 1rem;font-weight:600}
+.klein{background:transparent;color:var(--tekst);border:1px solid var(--rand);padding:.25rem .7rem}
+.klein:hover{border-color:var(--accent)}
+.tekstknop{background:none;border:0;color:var(--gedempt);padding:.25rem .4rem}
+.tekstknop:hover{color:var(--ernst);text-decoration:underline}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.persoon{background:var(--kaart);border:1px solid var(--rand);border-left:4px solid var(--leeg);border-radius:8px;margin:0 0 16px;padding:14px 16px}
+.persoon.ok{border-left-color:var(--ok)}
+.persoon.nieuw{border-left-color:var(--nieuw)}
+.persoon.ernstig{border-left-color:var(--ernst)}
+.persoon.bekeken{border-left-color:var(--bekeken)}
+.persoon-kop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.persoon-kop form{margin-left:auto}
+.status{font-size:.85rem;font-weight:600;padding:.1rem .6rem;border-radius:99px;border:1px solid currentColor}
+.status.ok{color:var(--ok)} .status.nieuw{color:var(--nieuw)} .status.ernstig{color:var(--ernst)}
+.status.bekeken{color:var(--bekeken)} .status.leeg{color:var(--gedempt)}
+.adres{margin-top:14px}
+.adres-kop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem}
+.mail{font-weight:600;font-size:1rem;overflow-wrap:anywhere}
+.treffers{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--rand);border-radius:8px;overflow:hidden}
+.treffer{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 11rem 5rem;gap:2px 16px;align-items:center;padding:10px 12px;border-top:1px solid var(--rand)}
+.treffer:first-child{border-top:0}
+.treffer.nieuw{background:var(--nieuw-bg)}
+.treffer.ernstig{background:var(--ernst-bg)}
+.naam strong{display:block;overflow-wrap:anywhere}
+.naam span{font-size:.85rem;color:var(--gedempt)}
+.datum{color:var(--gedempt);font-size:.9rem}
+.bevestiging{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.stippen{display:inline-flex;gap:4px}
+.stip{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--gedempt)}
+.stip.vol{background:var(--accent);border-color:var(--accent)}
+.actie{text-align:right}
+.uitleg{grid-column:1/-1;margin:6px 0 0;font-size:.9rem;color:var(--ernst)}
+.leeg-tekst{margin:8px 0 0;color:var(--gedempt);font-size:.9rem}
+.waarschuwing{margin:10px 0 0;font-size:.9rem;color:var(--nieuw)}
+details.toevoegen{margin-top:14px}
+details.toevoegen summary{cursor:pointer;color:var(--accent);font-weight:600;width:fit-content}
+details.toevoegen form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input[type=text],input[type=email]{font:inherit;padding:.45rem .65rem;border:1px solid var(--rand);border-radius:6px;background:var(--bg);color:var(--tekst);min-width:15rem;flex:1 1 15rem;max-width:26rem}
+label.toestemming{display:flex;gap:8px;align-items:center;font-size:.9rem}
+.nieuwe-persoon{background:var(--kaart);border:1px dashed var(--rand);border-radius:8px;padding:12px 16px}
+.nieuwe-persoon details.toevoegen{margin-top:0}
+@media (max-width:640px){
+  .treffer{display:flex;flex-wrap:wrap;gap:4px 16px}
+  .naam{flex:1 1 100%}
+  .actie{margin-left:auto}
+}
 </style>
-<h2>Leak Monitor</h2>
-<form method="post" action="controle"><button>Nu controleren</button></form>
-{% for p in personen %}
-<h3>{{ p.naam }} {% if not p.toestemming %}(geen toestemming){% endif %}
-  <form class="i" method="post" action="verwijder/{{ p.id }}"><button>Verwijder</button></form></h3>
-  <form method="post" action="identifier">
-    <input type="hidden" name="persoon_id" value="{{ p.id }}">
-    <input name="email" type="email" placeholder="e-mailadres" required>
-    <button>Toevoegen</button>
-  </form>
-  <table>
-  {% for i in p.identifiers %}
-    <tr><th colspan="5">{{ i.waarde }} <small>(laatst: {{ i.laatst_gecontroleerd or 'nooit' }})</small></th></tr>
-    {% for f in i.findings %}
-    <tr class="{{ f.status }}">
-      <td>{{ f.titel }} <small>({{ f.bronnen|join(', ') }})</small></td><td>{{ f.datum or '' }}</td><td>{{ f.data_klassen }}</td>
-      <td class="{{ 'sterk' if f.bronnen|length >= 2 }}">{{ f.bronnen|length }}&times; bevestigd</td>
-      <td>{% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.ids }}"><button>Gezien</button></form>{% else %}{{ f.status }}{% endif %}</td>
-    </tr>
+<main>
+  <header class="kop">
+    <div>
+      <h1>Leak Monitor</h1>
+      <p class="gedempt">{{ samenvatting }}{% if laatste %}. Laatst gecontroleerd {{ laatste[:16] }} UTC{% endif %}</p>
+    </div>
+    <form method="post" action="controle"><button class="primair">Nu controleren</button></form>
+  </header>
+
+  {% for p in personen %}
+  <section class="persoon {{ p.staat }}">
+    <div class="persoon-kop">
+      <h2>{{ p.naam }}</h2>
+      <span class="status {{ p.staat }}">{{ p.label }}</span>
+      <form method="post" action="verwijder/{{ p.id }}"><button class="tekstknop">Verwijder</button></form>
+    </div>
+    {% if not p.toestemming %}<p class="waarschuwing">Geen toestemming vastgelegd: deze adressen worden niet gecontroleerd.</p>{% endif %}
+
+    {% for i in p.identifiers %}
+    <div class="adres">
+      <div class="adres-kop">
+        <span class="mail">{{ i.waarde }}</span>
+        <span class="gedempt">{% if i.laatst_gecontroleerd %}Gecontroleerd {{ i.laatst_gecontroleerd[:16] }} UTC{% else %}Nog niet gecontroleerd{% endif %}</span>
+      </div>
+      {% if i.findings %}
+      <ul class="treffers">
+        {% for f in i.findings %}
+        <li class="treffer {{ f.status }}{% if f.ernstig %} ernstig{% endif %}">
+          <div class="naam"><strong>{{ f.titel }}</strong><span>{{ f.bron_namen }}</span></div>
+          <div class="datum">{{ f.datum or '' }}</div>
+          <div class="bevestiging">
+            <span class="stippen" aria-hidden="true">{% for n in range(aantal_bronnen) %}<span class="stip{% if n < f.bronnen|length %} vol{% endif %}"></span>{% endfor %}</span>
+            <span>{{ f.bronnen|length }} van {{ aantal_bronnen }} bronnen</span>
+          </div>
+          <div class="actie">
+            {% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.ids }}"><button class="klein">Gezien</button></form>
+            {% else %}<span class="gedempt">Gezien</span>{% endif %}
+          </div>
+          {% if f.ernstig %}<p class="uitleg">Een computer met dit adres was besmet met infostealer-malware. Wijzig de wachtwoorden die daarop gebruikt zijn.</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif i.laatst_gecontroleerd %}
+      <p class="leeg-tekst">Geen treffers gevonden.</p>
+      {% endif %}
+    </div>
     {% endfor %}
+
+    <details class="toevoegen">
+      <summary>E-mailadres toevoegen</summary>
+      <form method="post" action="identifier">
+        <input type="hidden" name="persoon_id" value="{{ p.id }}">
+        <input name="email" type="email" placeholder="naam@voorbeeld.be" required aria-label="E-mailadres">
+        <button class="klein">Toevoegen</button>
+      </form>
+    </details>
+  </section>
   {% endfor %}
-  </table>
-{% endfor %}
-<h3>Persoon toevoegen</h3>
-<form method="post" action="persoon">
-  <input name="naam" placeholder="naam" required>
-  <label><input type="checkbox" name="toestemming" value="1"> Toestemming van deze persoon (of ouder)</label>
-  <button>Toevoegen</button>
-</form>
+
+  <div class="nieuwe-persoon">
+    <details class="toevoegen"{% if not personen %} open{% endif %}>
+      <summary>Persoon toevoegen</summary>
+      <form method="post" action="persoon">
+        <input name="naam" type="text" placeholder="Naam" required aria-label="Naam">
+        <label class="toestemming"><input type="checkbox" name="toestemming" value="1"> Deze persoon (of ouder) geeft toestemming</label>
+        <button class="klein">Toevoegen</button>
+      </form>
+    </details>
+  </div>
+</main>
+</html>
 """
 
 
@@ -116,26 +224,64 @@ def samenvoegen(rijen):
         if f["status"] == "nieuw":
             g["status"] = "nieuw"
     return [{"ids": ",".join(g["ids"]), "titel": g["titel"], "datum": g["datum"],
-             "data_klassen": ", ".join(g["data"]), "bronnen": g["bronnen"], "status": g["status"]}
+             "data_klassen": ", ".join(g["data"]), "bronnen": g["bronnen"], "status": g["status"],
+             "bron_namen": ", ".join(BRON_LABELS.get(b, b) for b in g["bronnen"]),
+             "ernstig": "hudsonrock" in g["bronnen"]}
             for g in groepen.values()]
+
+
+BRON_LABELS = {"xposedornot": "XposedOrNot", "leakcheck": "LeakCheck", "hudsonrock": "Hudson Rock"}
+
+
+def mv(n, enkel, meer):
+    return f"{n} {enkel if n == 1 else meer}"
 
 
 @app.get("/")
 def index():
     con = db.connect(DB_PAD)
     personen = []
+    laatste = None
+    adressen = 0
     for p in con.execute("SELECT * FROM personen ORDER BY naam"):
         p = dict(p)
         p["identifiers"] = []
+        alle = []
+        gecontroleerd = False
         for i in con.execute("SELECT * FROM identifiers WHERE persoon_id=?", (p["id"],)):
             i = dict(i)
-            i["findings"] = []
             i["findings"] = samenvoegen(con.execute(
                 "SELECT * FROM findings WHERE identifier_id=? ORDER BY datum DESC", (i["id"],)).fetchall())
+            alle += i["findings"]
+            adressen += 1
+            if i["laatst_gecontroleerd"]:
+                gecontroleerd = True
+                laatste = max(laatste or "", i["laatst_gecontroleerd"])
             p["identifiers"].append(i)
+        nieuw = [f for f in alle if f["status"] == "nieuw"]
+        p["nieuw"] = len(nieuw)
+        if not p["toestemming"]:
+            p["staat"], p["label"] = "leeg", "Geen toestemming"
+        elif not gecontroleerd:
+            p["staat"], p["label"] = "leeg", "Nog niet gecontroleerd"
+        elif any(f["ernstig"] for f in nieuw):
+            p["staat"], p["label"] = "ernstig", "Actie nodig"
+        elif nieuw:
+            p["staat"], p["label"] = "nieuw", mv(len(nieuw), "nieuwe treffer", "nieuwe treffers")
+        elif alle:
+            p["staat"], p["label"] = "bekeken", mv(len(alle), "treffer, gezien", "treffers, gezien")
+        else:
+            p["staat"], p["label"] = "ok", "Geen treffers"
         personen.append(p)
     con.close()
-    return render_template_string(PAGINA, personen=personen)
+    totaal_nieuw = sum(p["nieuw"] for p in personen)
+    samenvatting = ", ".join([
+        mv(len(personen), "persoon", "personen"),
+        mv(adressen, "e-mailadres", "e-mailadressen"),
+        "geen nieuwe treffers" if not totaal_nieuw else mv(totaal_nieuw, "nieuwe treffer", "nieuwe treffers"),
+    ])
+    return render_template_string(PAGINA, personen=personen, samenvatting=samenvatting, laatste=laatste,
+                                  aantal_bronnen=len(bronnen.NAMEN))
 
 
 def _schrijf(sql, args=()):
