@@ -32,24 +32,5 @@ def breaches_voor(email, pauze=3.0):
     raise XonFout("Rate limit blijft overschreden")
 
 
-def controleer_alle(con):
-    """Controleert alle e-mail-identifiers met toestemming. Geeft lijst nieuwe findings terug."""
-    nieuw = []
-    rijen = con.execute(
-        """SELECT i.id, i.waarde, p.naam FROM identifiers i
-           JOIN personen p ON p.id = i.persoon_id
-           WHERE i.type = 'email' AND p.toestemming = 1"""
-    ).fetchall()
-    for rij in rijen:
-        for naam in breaches_voor(rij["waarde"]):
-            cur = con.execute(
-                """INSERT OR IGNORE INTO findings (identifier_id, bron, extern_id, titel, data_klassen)
-                   VALUES (?,?,?,?,'[]')""",
-                (rij["id"], BRON, naam, naam),
-            )
-            if cur.rowcount:
-                nieuw.append({"persoon": rij["naam"], "email": rij["waarde"],
-                              "breach": naam, "datum": None, "data": []})
-        con.execute("UPDATE identifiers SET laatst_gecontroleerd = datetime('now') WHERE id = ?", (rij["id"],))
-        con.commit()
-    return nieuw
+def zoek(email):
+    return [{"extern_id": n, "titel": n, "datum": None, "data": []} for n in breaches_voor(email)]

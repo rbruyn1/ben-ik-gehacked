@@ -5,8 +5,8 @@ import time
 
 from flask import Flask, redirect, render_template_string, request
 
+import bronnen
 import db
-import xon
 import notify
 
 OPTIONS_PAD = os.environ.get("OPTIONS_PAD", "/data/options.json")
@@ -32,7 +32,7 @@ def controle():
         o = opties()
         con = db.connect(DB_PAD)
         try:
-            nieuw = xon.controleer_alle(con)
+            nieuw = bronnen.controleer_alle(con)
         finally:
             con.close()
         if nieuw:
@@ -74,7 +74,7 @@ form.i{display:inline}
     <tr><th colspan="4">{{ i.waarde }} <small>(laatst: {{ i.laatst_gecontroleerd or 'nooit' }})</small></th></tr>
     {% for f in i.findings %}
     <tr class="{{ f.status }}">
-      <td>{{ f.titel }}</td><td>{{ f.datum }}</td><td>{{ f.data_klassen }}</td>
+      <td>{{ f.titel }} <small>({{ f.bron }})</small></td><td>{{ f.datum }}</td><td>{{ f.data_klassen }}</td>
       <td>{% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.id }}"><button>Gezien</button></form>{% else %}{{ f.status }}{% endif %}</td>
     </tr>
     {% endfor %}

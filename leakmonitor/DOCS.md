@@ -1,6 +1,6 @@
 # Leak Monitor
 
-Controleert periodiek of e-mailadressen van het gezin voorkomen in bekende datalekken, via de gratis XposedOrNot-API.
+Controleert periodiek of e-mailadressen van het gezin voorkomen in bekende datalekken, via drie gratis bronnen zonder API-key: XposedOrNot, LeakCheck (publieke API) en Hudson Rock (infostealer-logs).
 
 ## Gebruik
 1. Open "Leak Monitor" in de zijbalk.
@@ -12,6 +12,7 @@ Controleert periodiek of e-mailadressen van het gezin voorkomen in bekende datal
 - `notify_service`: service voor meldingen, bv. `notify.mobile_app_jouw_toestel`. Standaard `persistent_notification.create`.
 
 ## Beperkingen
-- De gratis API geeft alleen de naam van de breach, geen datum of gegevenstypes.
+- De gratis bronnen geven weinig detail: meestal alleen de naam van de breach, soms een datum.
+- Een treffer van Hudson Rock betekent dat een computer met dit adres besmet was met infostealer-malware: wijzig dan alle wachtwoorden die daarop gebruikt werden.
 - Rate limits: ca. 2 verzoeken/seconde, 50-100/uur, 100-1000/dag.
 - Alleen voor niet-commercieel gebruik.
