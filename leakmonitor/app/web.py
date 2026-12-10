@@ -10,6 +10,7 @@ from flask import Flask, redirect, render_template_string, request
 
 import bronnen
 import db
+import hibp
 import notify
 
 OPTIONS_PAD = os.environ.get("OPTIONS_PAD", "/data/options.json")
@@ -28,14 +29,22 @@ def opties():
         return {}
 
 
+def actieve_bronnen(o):
+    actief = [n for n in bronnen.NAMEN if o.get(f"bron_{n}", True)]
+    if not o.get("hibp_api_key"):
+        actief = [n for n in actief if n != "hibp"]
+    return actief
+
+
 def controle():
     if not slot.acquire(blocking=False):
         return
     try:
         o = opties()
+        hibp.API_KEY = o.get("hibp_api_key")
         con = db.connect(DB_PAD)
         try:
-            nieuw = bronnen.controleer_alle(con, [n for n in bronnen.NAMEN if o.get(f"bron_{n}", True)])
+            nieuw = bronnen.controleer_alle(con, actieve_bronnen(o))
         finally:
             con.close()
         if nieuw:
@@ -106,7 +115,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .treffer.nieuw{background:var(--nieuw-bg)}
 .treffer.ernstig{background:var(--ernst-bg)}
 .naam strong{display:block;overflow-wrap:anywhere}
-.naam span{font-size:.85rem;color:var(--gedempt)}
+.naam span{display:block;font-size:.85rem;color:var(--gedempt)}
 .datum{color:var(--gedempt);font-size:.9rem}
 .bevestiging{display:flex;align-items:center;gap:8px;font-size:.9rem}
 .stippen{display:inline-flex;gap:4px}
@@ -157,11 +166,12 @@ label.toestemming{display:flex;gap:8px;align-items:center;font-size:.9rem}
       <ul class="treffers">
         {% for f in i.findings %}
         <li class="treffer {{ f.status }}{% if f.ernstig %} ernstig{% endif %}">
-          <div class="naam"><strong>{{ f.titel }}</strong><span>{{ f.bron_namen }}</span></div>
+          <div class="naam"><strong>{{ f.titel }}</strong><span>{{ f.bron_namen }}</span>{% if f.data_klassen %}<span>Gelekt: {{ f.data_klassen }}</span>{% endif %}</div>
           <div class="datum">{{ f.datum or '' }}</div>
           <div class="bevestiging">
-            <span class="stippen" aria-hidden="true">{% for n in range(aantal_bronnen) %}<span class="stip{% if n < f.bronnen|length %} vol{% endif %}"></span>{% endfor %}</span>
-            <span>{{ f.bronnen|length }} van {{ aantal_bronnen }} bronnen</span>
+            {% set totaal = [aantal_bronnen, f.bronnen|length]|max %}
+            <span class="stippen" aria-hidden="true">{% for n in range(totaal) %}<span class="stip{% if n < f.bronnen|length %} vol{% endif %}"></span>{% endfor %}</span>
+            <span>{{ f.bronnen|length }} van {{ totaal }} bronnen</span>
           </div>
           <div class="actie">
             {% if f.status == 'nieuw' %}<form method="post" action="gezien/{{ f.ids }}"><button class="klein">Gezien</button></form>
@@ -232,7 +242,7 @@ def samenvoegen(rijen):
             for g in groepen.values()]
 
 
-BRON_LABELS = {"xposedornot": "XposedOrNot", "leakcheck": "LeakCheck", "hudsonrock": "Hudson Rock"}
+BRON_LABELS = {"xposedornot": "XposedOrNot", "leakcheck": "LeakCheck", "hudsonrock": "Hudson Rock", "hibp": "Have I Been Pwned"}
 
 
 def lokaal(ts):
@@ -295,7 +305,7 @@ def index():
         "geen nieuwe treffers" if not totaal_nieuw else mv(totaal_nieuw, "nieuwe treffer", "nieuwe treffers"),
     ])
     return render_template_string(PAGINA, personen=personen, samenvatting=samenvatting, laatste=lokaal(laatste),
-                                  aantal_bronnen=len(bronnen.NAMEN))
+                                  aantal_bronnen=len(actieve_bronnen(opties())))
 
 
 def _schrijf(sql, args=()):

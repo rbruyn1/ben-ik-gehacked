@@ -11,6 +11,7 @@ Controleert periodiek of e-mailadressen van het gezin voorkomen in bekende datal
 - `interval_uren`: tijd tussen controles (1-168, standaard 24).
 - `notify_service`: service voor meldingen, bv. `notify.mobile_app_jouw_toestel`. Standaard `persistent_notification.create`.
 
+- `hibp_api_key`: optioneel. Met een (betaalde) Have I Been Pwned-key wordt HIBP als vierde bron gebruikt. Leeg laten = niet gebruikt.
 - `bron_xposedornot`, `bron_leakcheck`, `bron_hudsonrock`: zet een bron aan of uit (standaard alle aan).
 
 ## Betrouwbaarheid

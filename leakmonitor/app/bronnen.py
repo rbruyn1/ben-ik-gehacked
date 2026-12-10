@@ -1,10 +1,11 @@
 import json
 
+import hibp
 import hudsonrock
 import leakcheck
 import xon
 
-BRONNEN = [xon, leakcheck, hudsonrock]
+BRONNEN = [xon, leakcheck, hudsonrock, hibp]
 NAMEN = [b.BRON for b in BRONNEN]
 
 
@@ -33,7 +34,13 @@ def controleer_alle(con, actief=None):
                        VALUES (?,?,?,?,?,?)""",
                     (rij["id"], bron.BRON, t["extern_id"], t["titel"], t["datum"], json.dumps(t["data"])),
                 )
-                if cur.rowcount:
+                if not cur.rowcount:
+                    con.execute(
+                        """UPDATE findings SET datum = COALESCE(datum, ?),
+                           data_klassen = CASE WHEN data_klassen IN ('[]', '') THEN ? ELSE data_klassen END
+                           WHERE identifier_id = ? AND bron = ? AND extern_id = ?""",
+                        (t["datum"], json.dumps(t["data"]), rij["id"], bron.BRON, t["extern_id"]))
+                else:
                     nieuw.append({"persoon": rij["naam"], "email": rij["waarde"], "bron": bron.BRON,
                                   "breach": t["titel"], "datum": t["datum"], "data": t["data"]})
         if gelukt:

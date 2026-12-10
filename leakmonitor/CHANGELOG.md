@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+- XposedOrNot levert nu ook datum en gelekte gegevenstypes waar de API die geeft; bestaande treffers worden aangevuld.
+- Gelekte gegevenstypes (bv. wachtwoorden) staan in de treffer.
+- Optionele bron: Have I Been Pwned, alleen actief als `hibp_api_key` is ingevuld (betaalde key).
+- Het aantal bronnen in "N van M bronnen" telt alleen actieve bronnen.
+
 ## 0.5.1
 - Tijdstippen worden getoond in Belgische tijd (Europe/Brussels) in plaats van UTC.
 
